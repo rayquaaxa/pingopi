@@ -1,0 +1,15 @@
+{
+  "name": "cafe-pingopi-pos",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Aplikasi POS & Pemesanan Menu Cafe Pingopi (Project UAS Dasar Pemrograman TRPL)",
+  "scripts": {
+    "build": "tsc && node scripts/bundle-web.mjs",
+    "start": "node scripts/serve.mjs",
+    "watch": "tsc --watch",
+    "test": "npm run build && node dist/tests.js"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}

@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cafe Pingopi — Point of Sale & Admin Operational Center</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- NOTIFIKASI TOAST REAL-TIME -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <div id="posShell" class="pos-shell">
+      <!-- SIDEBAR KIRI -->
+      <aside class="sidebar">
+        <div>
+          <div class="brand">
+            <div class="brand-logo">☕</div>
+            <div>
+              <div class="brand-name">PINGOPI</div>
+              <div class="brand-sub">Cafe POS & Admin</div>
+            </div>
+          </div>
+
+          <nav class="side-nav" aria-label="Navigasi Utama">
+            <button type="button" class="nav-item active" data-nav="menu">
+              <span class="nav-icon">🍽️</span>
+              <span>Menu Cafe</span>
+            </button>
+            <button type="button" class="nav-item" data-nav="history">
+              <span class="nav-icon">🧾</span>
+              <span>Riwayat Struk</span>
+            </button>
+            <button type="button" class="nav-item" data-nav="admin">
+              <span class="nav-icon">🔐</span>
+              <span>Panel Admin</span>
+              <span id="adminNotifBadge" class="notif-badge hidden">0</span>
+            </button>
+          </nav>
+
+          <div class="promo-hint-box">
+            <div class="promo-hint-title">Kode Promo Aktif</div>
+            <div class="promo-chip">PINGOPI10 (10%)</div>
+            <div class="promo-chip">HEMAT5K (Rp 5.000)</div>
+          </div>
+        </div>
+
+        <div class="sidebar-footer">
+          <div id="adminSessionBox" class="admin-session-box hidden">
+            <div class="admin-session-label">🟢 Mode Admin Aktif</div>
+            <button type="button" id="adminLogoutBtn" class="btn-logout-admin">
+              Keluar Admin
+            </button>
+          </div>
+          <div class="staff-card">
+            <div class="staff-avatar">RN</div>
+            <div>
+              <div class="staff-name">Rina Wijaya</div>
+              <div class="staff-role">Kasir Shift Pagi</div>
+            </div>
+          </div>
+          <div class="staff-card">
+            <div class="staff-avatar alt">AD</div>
+            <div>
+              <div class="staff-name">Admin Pingopi</div>
+              <div class="staff-role">Manajer Operasional</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- KONTEN UTAMA TENGAH -->
+      <main class="main-area">
+        <!-- Top Search Bar (POS) -->
+        <header id="posTopBar" class="top-bar">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="Cari menu paketan, makanan, kopi, atau snack..."
+              autocomplete="off"
+            />
+          </div>
+          <div class="store-badge">
+            <span class="dot-online"></span>
+            <span>Buka • 08:00 - 23:00</span>
+          </div>
+        </header>
+
+        <!-- View 1: Menu POS -->
+        <section id="menuView" class="view-section">
+          <div class="menu-section-header">
+            <div>
+              <h2>Pilihan Menu Cafe Pingopi</h2>
+              <p>Pilih kategori: Paketan, Makanan, Minuman, dan Snack</p>
+            </div>
+          </div>
+          <div class="category-row" id="categoryList"></div>
+          <div class="menu-grid" id="menuGrid"></div>
+        </section>
+
+        <!-- View 2: Riwayat Struk -->
+        <section id="historyView" class="view-section hidden">
+          <div class="history-header">
+            <div>
+              <h2>Riwayat Transaksi & Struk Pembayaran</h2>
+              <p>Klik "Lihat Struk" untuk meninjau ulang, atau bersihkan data riwayat.</p>
+            </div>
+            <button type="button" id="clearHistoryBtn" class="btn-clear-history hidden">
+              🗑️ Bersihkan Riwayat
+            </button>
+          </div>
+          <div class="history-list" id="historyList"></div>
+        </section>
+
+        <!-- View 3: PANEL ADMIN (Pusat Kendali Operasional) -->
+        <section id="adminView" class="view-section hidden">
+          <div class="admin-topbar">
+            <div>
+              <h2>Pusat Kendali Operasional — Admin Pingopi</h2>
+              <p>Kelola analitik penjualan, katalog menu & stok, varian add-ons, hingga laporan keuangan.</p>
+            </div>
+            <div class="admin-top-actions">
+              <button type="button" id="toggleSoundBtn" class="btn-admin-outline">
+                🔔 Suara: Aktif
+              </button>
+              <button type="button" id="simulateOrderNotifBtn" class="btn-admin-outline">
+                ⚡ Tes Notifikasi Masuk
+              </button>
+            </div>
+          </div>
+
+          <!-- Sub-navigasi Modul Admin -->
+          <div class="admin-tabs" role="tablist">
+            <button type="button" class="admin-tab active" data-admin-tab="dashboard">
+              📊 1. Dashboard & Analitik
+            </button>
+            <button type="button" class="admin-tab" data-admin-tab="catalog">
+              🍔 2. Manajemen Menu, Stok & Varian
+            </button>
+            <button type="button" class="admin-tab" data-admin-tab="finance">
+              💰 3. Transaksi & Laporan Keuangan
+            </button>
+            <button type="button" class="admin-tab" data-admin-tab="inventory">
+              📦 4. Bahan Baku & Stok Otomatis
+            </button>
+          </div>
+
+          <!-- MODUL 1: DASHBOARD & RINGKASAN ANALITIK -->
+          <div id="adminTabDashboard" class="admin-module">
+            <div id="adminStatsGrid" class="stats-grid"></div>
+
+            <div class="admin-two-col">
+              <div class="admin-panel-card">
+                <div class="panel-card-head">
+                  <div>
+                    <h3>Grafik Menu Terlaris (Best Seller)</h3>
+                    <p>Produk paling sering dipesan untuk perencanaan stok bahan baku.</p>
+                  </div>
+                </div>
+                <div id="bestSellerChart" class="bestseller-chart"></div>
+              </div>
+
+              <div class="admin-panel-card">
+                <div class="panel-card-head">
+                  <div>
+                    <h3>Notifikasi Real-Time</h3>
+                    <p>Peringatan pesanan baru, reservasi meja, & perubahan stok.</p>
+                  </div>
+                  <button type="button" id="clearNotifBtn" class="btn-link-muted">Bersihkan</button>
+                </div>
+                <div id="adminNotifList" class="admin-notif-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODUL 2: MANAJEMEN MENU, STOK & KUSTOMISASI VARIAN -->
+          <div id="adminTabCatalog" class="admin-module hidden">
+            <div class="admin-panel-card">
+              <div class="panel-card-head">
+                <div>
+                  <h3>Katalog Menu & Status Ketersediaan (CRUD)</h3>
+                  <p>Tambah, ubah, hapus item menu, atau klik tombol Ready / Sold Out secara cepat.</p>
+                </div>
+                <button type="button" id="openAddMenuModalBtn" class="btn-primary-sm">
+                  + Tambah Menu Baru
+                </button>
+              </div>
+
+              <div class="admin-filter-bar" id="adminCategoryFilterBar"></div>
+              <div class="admin-table-wrap">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Menu</th>
+                      <th>Kategori</th>
+                      <th>Harga</th>
+                      <th>Status Stok</th>
+                      <th>Aksi CRUD</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminMenuTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Kustomisasi Varian (Add-ons) -->
+            <div class="admin-panel-card" style="margin-top: 18px;">
+              <div class="panel-card-head">
+                <div>
+                  <h3>Kustomisasi Varian & Add-ons</h3>
+                  <p>Atur opsi Sugar Level, Ice Level, Pilihan Susu (Oat/Soy), Ukuran Gelas, & Topping.</p>
+                </div>
+              </div>
+
+              <form id="addAddonForm" class="addon-form">
+                <select id="addonGroupInput" required>
+                  <option value="Sugar Level">Sugar Level</option>
+                  <option value="Ice Level">Ice Level</option>
+                  <option value="Pilihan Susu">Pilihan Susu</option>
+                  <option value="Ukuran Gelas">Ukuran Gelas</option>
+                  <option value="Topping Tambahan">Topping Tambahan</option>
+                </select>
+                <input
+                  id="addonNameInput"
+                  type="text"
+                  placeholder="Nama varian (cth: Almond Milk)"
+                  required
+                />
+                <input
+                  id="addonPriceInput"
+                  type="number"
+                  min="0"
+                  step="500"
+                  placeholder="Tambahan harga (Rp)"
+                  value="0"
+                  required
+                />
+                <select id="addonCategoryScope">
+                  <option value="Minuman,Paketan">Minuman & Paketan</option>
+                  <option value="Makanan,Snack,Paketan">Makanan, Snack & Paketan</option>
+                  <option value="Paketan,Makanan,Minuman,Snack">Semua Kategori</option>
+                </select>
+                <button type="submit" class="btn-primary-sm">+ Tambah Varian</button>
+              </form>
+
+              <div id="adminAddonGroups" class="addon-groups-grid"></div>
+            </div>
+          </div>
+
+          <!-- MODUL 3: MANAJEMEN TRANSAKSI & LAPORAN KEUANGAN -->
+          <div id="adminTabFinance" class="admin-module hidden">
+            <div class="admin-panel-card">
+              <div class="panel-card-head">
+                <div>
+                  <h3>Rekap Penjualan & Verifikasi Pembayaran</h3>
+                  <p>Pantau pembayaran otomatis (QRIS, E-Wallet, VA, Kartu) & konfirmasi tunai kasir.</p>
+                </div>
+                <div class="finance-controls">
+                  <div class="period-pills" id="reportPeriodPills">
+                    <button type="button" class="period-btn active" data-period="harian">Harian</button>
+                    <button type="button" class="period-btn" data-period="mingguan">Mingguan</button>
+                    <button type="button" class="period-btn" data-period="bulanan">Bulanan</button>
+                    <button type="button" class="period-btn" data-period="semua">Semua</button>
+                  </div>
+                  <button type="button" id="exportCsvBtn" class="btn-primary-sm">
+                    📥 Unduh Excel / CSV
+                  </button>
+                </div>
+              </div>
+
+              <div id="financeSummaryCards" class="finance-summary-row"></div>
+
+              <div class="admin-table-wrap">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>No. Struk & Waktu</th>
+                      <th>Pelanggan & Layanan</th>
+                      <th>Metode Bayar</th>
+                      <th>Status Pembayaran</th>
+                      <th>Total</th>
+                      <th>Tindakan</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminFinanceTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODUL 4: PENCATATAN STOK BAHAN BAKU OTOMATIS & RESEP (BOM) -->
+          <div id="adminTabInventory" class="admin-module hidden">
+            <div id="inventorySummaryCards" class="finance-summary-row"></div>
+
+            <!-- Master Bahan Baku -->
+            <div class="admin-panel-card">
+              <div class="panel-card-head">
+                <div>
+                  <h3>Master Data Bahan Baku (Satuan Terkecil: gr, ml, pcs)</h3>
+                  <p>
+                    Stok terpotong otomatis saat transaksi berhasil. Jika menyentuh batas minimum,
+                    notifikasi aktif; jika habis (0), menu terkait otomatis <strong>Auto Sold-Out</strong>.
+                  </p>
+                </div>
+              </div>
+
+              <form id="addIngredientForm" class="addon-form">
+                <input
+                  id="newIngName"
+                  type="text"
+                  placeholder="Nama bahan baku (cth: Sirup Vanilla)"
+                  required
+                />
+                <select id="newIngUnit" required>
+                  <option value="gr">Gram (gr)</option>
+                  <option value="ml">Mililiter (ml)</option>
+                  <option value="pcs">Buah (pcs)</option>
+                </select>
+                <input
+                  id="newIngStock"
+                  type="number"
+                  min="0"
+                  placeholder="Stok awal (cth: 1000)"
+                  required
+                />
+                <input
+                  id="newIngMin"
+                  type="number"
+                  min="0"
+                  placeholder="Batas minimum (cth: 200)"
+                  required
+                />
+                <button type="submit" class="btn-primary-sm">+ Tambah Bahan</button>
+              </form>
+
+              <div class="admin-filter-bar" id="inventoryCategoryFilterBar"></div>
+
+              <div class="admin-table-wrap">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Bahan Baku & Menu Terkait</th>
+                      <th>Sisa Stok Saat Ini</th>
+                      <th>Batas Minimum</th>
+                      <th>Status Gudang</th>
+                      <th>Restock / Waste / Stock Opname</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminIngredientTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Takaran Resep (BOM) & Log Mutasi Otomatis -->
+            <div class="admin-two-col" style="margin-top: 18px;">
+              <div class="admin-panel-card">
+                <div class="panel-card-head">
+                  <div>
+                    <h3>Takaran Resep Menu & Add-on (Bill of Materials)</h3>
+                    <p>Pilih menu untuk melihat atau menambah takaran bahan per 1 porsi pesanan.</p>
+                  </div>
+                </div>
+
+                <div class="form-field" style="margin-bottom: 12px;">
+                  <label for="bomMenuSelect">Pilih Menu Katalog</label>
+                  <select id="bomMenuSelect"></select>
+                </div>
+
+                <div id="bomRecipeList" class="bom-recipe-list"></div>
+
+                <form id="addBomItemForm" class="bom-add-form">
+                  <select id="bomIngredientSelect" required></select>
+                  <input
+                    id="bomAmountInput"
+                    type="number"
+                    min="1"
+                    placeholder="Takaran"
+                    required
+                  />
+                  <button type="submit" class="btn-primary-sm">+ Simpan Takaran</button>
+                </form>
+
+                <div class="bom-addon-note">
+                  <strong>Aturan Otomatis Varian / Add-on Aktif:</strong>
+                  <ul>
+                    <li><strong>Oat Milk / Soy Milk:</strong> Mengganti Susu UHT menjadi Oat/Soy Milk (120 ml).</li>
+                    <li><strong>Less Sugar / No Sugar / Extra Aren:</strong> Menyesuaikan Gula Aren (10 ml / 0 ml / +15 ml).</li>
+                    <li><strong>Large Cup (16 oz):</strong> Mengganti Gelas Regular menjadi Gelas Large (1 pcs).</li>
+                    <li><strong>Topping Telur / Keju / Mentai:</strong> Menambah pemakaian Telur (1 pcs) / Keju (25 gr).</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="admin-panel-card">
+                <div class="panel-card-head">
+                  <div>
+                    <h3>Riwayat Mutasi Stok Otomatis</h3>
+                    <p>Catatan pemotongan penjualan otomatis, belanja restock, bahan rusak/tumpah, & opname.</p>
+                  </div>
+                  <button type="button" id="clearInvLogBtn" class="btn-link-muted">Bersihkan Log</button>
+                </div>
+                <div id="inventoryLogList" class="admin-notif-list" style="max-height: 410px;"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom Bar: Meja Aktif -->
+        <footer id="posBottomTables" class="bottom-tables">
+          <div class="active-tables-bar" id="activeTablesBar"></div>
+        </footer>
+      </main>
+
+      <!-- PANEL KANAN: PESANAN & PEMBAYARAN (POS) -->
+      <aside id="posOrderPanel" class="order-panel">
+        <div class="order-header">
+          <div class="order-title-group">
+            <select id="tableSelect" class="table-select" aria-label="Pilih Meja">
+              <option value="Meja 1">Meja 1</option>
+              <option value="Meja 2">Meja 2</option>
+              <option value="Meja 3">Meja 3</option>
+              <option value="Meja 4" selected>Meja 4</option>
+              <option value="Meja 5">Meja 5</option>
+              <option value="Meja VIP">Meja VIP</option>
+            </select>
+            <input
+              id="customerNameInput"
+              type="text"
+              class="customer-input"
+              placeholder="Nama Pelanggan..."
+              value="Tamu Pingopi"
+            />
+          </div>
+          <span class="edit-badge" title="Pesanan Aktif">✏️</span>
+        </div>
+
+        <!-- Toggle Tipe Layanan -->
+        <div class="service-toggle" role="tablist" aria-label="Tipe Layanan">
+          <button type="button" class="service-btn active" data-service="Dine In">Dine In</button>
+          <button type="button" class="service-btn" data-service="Take Away">Take Away</button>
+          <button type="button" class="service-btn" data-service="Delivery">Delivery</button>
+        </div>
+
+        <!-- Daftar Item Keranjang -->
+        <div class="cart-list" id="cartItems"></div>
+
+        <!-- Kode Promo -->
+        <div class="promo-bar">
+          <input
+            id="promoInput"
+            type="text"
+            placeholder="Kode promo (cth: PINGOPI10)"
+            autocomplete="off"
+          />
+          <button type="button" id="applyPromoBtn">Pakai</button>
+        </div>
+
+        <!-- Ringkasan Harga -->
+        <div class="order-summary" id="orderSummaryBox"></div>
+
+        <!-- Pilihan Metode Pembayaran -->
+        <div class="payment-section">
+          <div class="payment-label">Metode Pembayaran</div>
+          <div class="payment-methods payment-methods-5">
+            <button type="button" class="pay-method-btn" data-payment="Tunai">
+              <span class="pay-icon">💵</span>
+              <span>Tunai</span>
+            </button>
+            <button type="button" class="pay-method-btn" data-payment="Kartu">
+              <span class="pay-icon">💳</span>
+              <span>Kartu</span>
+            </button>
+            <button type="button" class="pay-method-btn active" data-payment="QRIS">
+              <span class="pay-icon">📱</span>
+              <span>QRIS</span>
+            </button>
+            <button type="button" class="pay-method-btn" data-payment="E-Wallet">
+              <span class="pay-icon">👛</span>
+              <span>E-Wallet</span>
+            </button>
+            <button type="button" class="pay-method-btn" data-payment="Virtual Account">
+              <span class="pay-icon">🏦</span>
+              <span>VA Bank</span>
+            </button>
+          </div>
+
+          <div id="paymentExtraBox"></div>
+          <div id="paymentError" class="payment-error hidden" role="alert"></div>
+        </div>
+
+        <button type="button" id="placeOrderBtn" class="btn-place-order">
+          Buat Pesanan & Cetak Struk
+        </button>
+      </aside>
+    </div>
+
+    <!-- MODAL 1: LOGIN ADMIN -->
+    <div id="adminLoginModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card modal-sm">
+        <div class="modal-top">
+          <h3>🔐 Login Admin Pingopi</h3>
+          <button type="button" id="closeAdminLoginBtn" class="modal-close" aria-label="Tutup">✕</button>
+        </div>
+        <form id="adminLoginForm" class="admin-form-body">
+          <p class="form-helper">
+            Masuk ke pusat kendali operasional Cafe Pingopi.
+          </p>
+          <div class="form-field">
+            <label for="adminUsernameInput">Username</label>
+            <input
+              id="adminUsernameInput"
+              type="text"
+              placeholder="Masukkan username (admin123)"
+              autocomplete="username"
+              required
+            />
+          </div>
+          <div class="form-field">
+            <label for="adminPasswordInput">Password</label>
+            <input
+              id="adminPasswordInput"
+              type="password"
+              placeholder="Masukkan password (admin123)"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+          <div id="adminLoginError" class="payment-error hidden"></div>
+          <button type="submit" class="btn-place-order">Masuk ke Panel Admin</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL 2: TAMBAH / UBAH MENU (CRUD) -->
+    <div id="menuCrudModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card modal-md">
+        <div class="modal-top">
+          <h3 id="menuCrudModalTitle">Tambah Menu Baru</h3>
+          <button type="button" id="closeMenuCrudBtn" class="modal-close" aria-label="Tutup">✕</button>
+        </div>
+        <form id="menuCrudForm" class="admin-form-body">
+          <input id="crudMenuId" type="hidden" />
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="crudMenuName">Nama Menu</label>
+              <input id="crudMenuName" type="text" placeholder="Contoh: Kopi Pandan Latte" required />
+            </div>
+            <div class="form-field">
+              <label for="crudMenuCategory">Kategori</label>
+              <select id="crudMenuCategory" required>
+                <option value="Paketan">Paketan</option>
+                <option value="Makanan">Makanan</option>
+                <option value="Minuman">Minuman</option>
+                <option value="Snack">Snack</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-field">
+              <label for="crudMenuPrice">Harga Jual (Rp)</label>
+              <input id="crudMenuPrice" type="number" min="1000" step="500" placeholder="25000" required />
+            </div>
+            <div class="form-field">
+              <label for="crudMenuTag">Label / Tag</label>
+              <input id="crudMenuTag" type="text" placeholder="Signature / Favorit" value="Favorit" required />
+            </div>
+            <div class="form-field">
+              <label for="crudMenuEmoji">Ikon / Emoji</label>
+              <input id="crudMenuEmoji" type="text" placeholder="☕" value="☕" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="crudMenuImageUrl">URL Foto Menu (Opsional)</label>
+              <input id="crudMenuImageUrl" type="url" placeholder="https://..." />
+            </div>
+            <div class="form-field">
+              <label for="crudMenuImageFile">Atau Upload Foto Lokal</label>
+              <input id="crudMenuImageFile" type="file" accept="image/*" />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="crudMenuDesc">Deskripsi Menu</label>
+            <textarea
+              id="crudMenuDesc"
+              rows="2"
+              placeholder="Deskripsi bahan dan cita rasa menu..."
+              required
+            ></textarea>
+          </div>
+
+          <div class="modal-actions-inline">
+            <button type="button" id="cancelMenuCrudBtn" class="btn-secondary">Batal</button>
+            <button type="submit" class="btn-primary">Simpan Menu</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL 3: PILIH KUSTOMISASI VARIAN / ADD-ONS (POS) -->
+    <div id="addonPickerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card modal-md">
+        <div class="modal-top">
+          <h3 id="addonPickerTitle">Kustomisasi Varian Pesanan</h3>
+          <button type="button" id="closeAddonPickerBtn" class="modal-close" aria-label="Tutup">✕</button>
+        </div>
+        <div id="addonPickerBody" class="admin-form-body"></div>
+        <div class="modal-actions">
+          <button type="button" id="cancelAddonPickerBtn" class="btn-secondary">Batal</button>
+          <button type="button" id="confirmAddonPickerBtn" class="btn-primary">
+            + Masukkan ke Keranjang
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 4: STRUK PEMBAYARAN -->
+    <div id="receiptModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-top">
+          <h3>Struk Pembayaran</h3>
+          <button type="button" id="closeReceiptBtn" class="modal-close" aria-label="Tutup">✕</button>
+        </div>
+        <div class="modal-body" id="receiptBody"></div>
+        <div class="modal-actions">
+          <button type="button" id="copyReceiptBtn" class="btn-secondary">Salin Teks</button>
+          <button type="button" id="printReceiptBtn" class="btn-secondary">Cetak Struk</button>
+          <button type="button" id="newOrderBtn" class="btn-primary">Pesanan Baru</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 5: RESTOCK / BAHAN RUSAK (WASTE) / STOCK OPNAME -->
+    <div id="stockActionModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card modal-sm">
+        <div class="modal-top">
+          <h3 id="stockActionTitle">Penyesuaian Stok Bahan</h3>
+          <button type="button" id="closeStockActionBtn" class="modal-close" aria-label="Tutup">✕</button>
+        </div>
+        <form id="stockActionForm" class="admin-form-body">
+          <input id="stockActionIngId" type="hidden" />
+          <input id="stockActionType" type="hidden" />
+          <p id="stockActionHelper" class="form-helper"></p>
+          <div class="form-field">
+            <label id="stockActionAmountLabel" for="stockActionAmount">Jumlah</label>
+            <input id="stockActionAmount" type="number" min="0" step="1" required />
+          </div>
+          <div class="form-field">
+            <label for="stockActionNote">Catatan / Keterangan</label>
+            <input
+              id="stockActionNote"
+              type="text"
+              placeholder="Contoh: Belanja mingguan / Susu tumpah / Cek fisik gudang"
+            />
+          </div>
+          <div class="modal-actions-inline">
+            <button type="button" id="cancelStockActionBtn" class="btn-secondary">Batal</button>
+            <button type="submit" class="btn-primary">Simpan Perubahan Stok</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script defer src="./dist/app.bundle.js"></script>
+  </body>
+</html>
